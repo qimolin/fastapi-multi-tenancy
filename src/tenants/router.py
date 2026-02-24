@@ -5,6 +5,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.auth.service import create_user
 from src.database import get_db_session
+from src.audit.constants import AUDIT_STATUS_FAILURE, AUDIT_STATUS_SUCCESS
+from src.audit.utils import log_audit_event
 from src.tenants.schemas import TenantCreate, TenantRead
 from src.tenants.service import create_tenant
 
@@ -36,8 +38,19 @@ async def create_tenant_with_owner(
         await db_session.commit()
     except (IntegrityError, ValueError) as exc:
         await db_session.rollback()
+        log_audit_event(
+            "tenant.create",
+            AUDIT_STATUS_FAILURE,
+            details={"name": payload.name, "owner_email": payload.owner_email},
+        )
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
             detail="Tenant or owner already exists",
         ) from exc
+    log_audit_event(
+        "tenant.create",
+        AUDIT_STATUS_SUCCESS,
+        tenant_id=str(tenant.id),
+        details={"name": tenant.name, "owner_email": payload.owner_email},
+    )
     return TenantRead(id=tenant.id, name=tenant.name)

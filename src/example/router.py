@@ -6,6 +6,8 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.auth.models import User
+from src.audit.constants import AUDIT_STATUS_SUCCESS, AUDIT_STATUS_FAILURE
+from src.audit.utils import log_audit_event
 from src.dependencies import get_current_user, get_db_session
 from src.example import service
 from src.example.schemas import PostCreate, PostUpdate, PostResponse
@@ -33,6 +35,13 @@ async def create_post(
     post = await service.create(session, {**data.model_dump(), "tenant_id": current_user.tenant_id})
     await session.commit()
     await session.refresh(post)
+    log_audit_event(
+        "post.create",
+        AUDIT_STATUS_SUCCESS,
+        tenant_id=str(current_user.tenant_id),
+        actor_id=str(current_user.id),
+        target_id=str(post.id),
+    )
     return PostResponse.model_validate(post)
 
 
@@ -59,9 +68,24 @@ async def update_post(
     """Update a post."""
     post = await service.update(session, post_id, current_user.tenant_id, data.model_dump(exclude_unset=True))
     if not post:
+        log_audit_event(
+            "post.update",
+            AUDIT_STATUS_FAILURE,
+            tenant_id=str(current_user.tenant_id),
+            actor_id=str(current_user.id),
+            target_id=str(post_id),
+            details={"reason": "not_found"},
+        )
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Post not found")
     await session.commit()
     await session.refresh(post)
+    log_audit_event(
+        "post.update",
+        AUDIT_STATUS_SUCCESS,
+        tenant_id=str(current_user.tenant_id),
+        actor_id=str(current_user.id),
+        target_id=str(post.id),
+    )
     return PostResponse.model_validate(post)
 
 
@@ -73,5 +97,20 @@ async def delete_post(
 ) -> None:
     """Delete a post."""
     if not await service.delete(session, post_id, current_user.tenant_id):
+        log_audit_event(
+            "post.delete",
+            AUDIT_STATUS_FAILURE,
+            tenant_id=str(current_user.tenant_id),
+            actor_id=str(current_user.id),
+            target_id=str(post_id),
+            details={"reason": "not_found"},
+        )
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Post not found")
     await session.commit()
+    log_audit_event(
+        "post.delete",
+        AUDIT_STATUS_SUCCESS,
+        tenant_id=str(current_user.tenant_id),
+        actor_id=str(current_user.id),
+        target_id=str(post_id),
+    )
