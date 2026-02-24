@@ -5,6 +5,8 @@ from typing import Any
 import pytest
 from httpx import AsyncClient
 
+pytestmark = pytest.mark.integration
+
 
 @pytest.mark.asyncio
 class TestExampleDomain:
@@ -44,7 +46,7 @@ class TestExampleDomain:
                 "content": "This is a test post.",
             },
         )
-        assert response.status_code == 403
+        assert response.status_code == 401
 
     async def test_list_posts_authenticated(
         self,
@@ -217,7 +219,6 @@ class TestExampleDomain:
         tenant2 = Tenant(
             id=uuid4(),
             name="Test Tenant 2",
-            slug="test-tenant-2",
         )
         test_db_session.add(tenant2)
         await test_db_session.flush()
@@ -236,7 +237,7 @@ class TestExampleDomain:
         # Login as second user
         login_response = await client.post(
             "/api/v1/auth/login",
-            json={"email": "user2@test.com", "password": "password123"},
+            data={"username": "user2@test.com", "password": "password123"},
         )
         other_headers = {"Authorization": f"Bearer {login_response.json()['access_token']}"}
 

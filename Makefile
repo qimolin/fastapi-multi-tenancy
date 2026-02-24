@@ -28,13 +28,13 @@ test:
 	$(PYTEST) -v
 
 test-unit:
-	@echo "Running unit tests (no database required)..."
-	$(PYTEST) tests/trips/test_service.py tests/test_cache.py -v
+	@echo "Running unit tests (no database/redis required)..."
+	$(PYTEST) -m "not integration" -v
 
 test-integration:
-	@echo "Running integration tests (requires database)..."
+	@echo "Running integration tests (requires database and redis)..."
 	@echo "Make sure Docker containers are running: docker-compose up -d"
-	$(PYTEST) tests/trips/test_router.py tests/trips/test_suggest_destinations.py -v
+	$(PYTEST) -m "integration" -v
 
 test-cov:
 	@echo "Running tests with coverage..."

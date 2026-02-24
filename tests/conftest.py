@@ -3,7 +3,7 @@
 Sets up a test database and handles cleanup between tests.
 """
 
-from typing import Any, AsyncGenerator
+from typing import Any, AsyncGenerator, Awaitable, cast
 
 import asyncpg
 import pytest
@@ -15,6 +15,26 @@ from src.config import settings
 from src.models import Base
 from src.dependencies import get_db_session
 from src.main import app
+
+
+class _FakeRedis:
+    """Simple in-memory redis substitute for tests."""
+
+    def __init__(self) -> None:
+        self._store: dict[str, str] = {}
+
+    async def setex(self, key: str, _ttl_seconds: int, value: str) -> bool:
+        self._store[key] = value
+        return True
+
+    async def exists(self, key: str) -> int:
+        return 1 if key in self._store else 0
+
+    async def delete(self, key: str) -> int:
+        return 1 if self._store.pop(key, None) is not None else 0
+
+    async def flushdb(self) -> None:
+        self._store.clear()
 
 
 # Test database URL - use separate database for tests
@@ -93,18 +113,59 @@ async def test_engine() -> AsyncGenerator[Any, None]:
 @pytest_asyncio.fixture(scope="function")
 async def test_db_session(test_engine: Any) -> AsyncGenerator[AsyncSession, None]:
     """
-    Create a new database session for each test with a nested transaction
-    that rolls back automatically. This provides isolation between tests.
+    Create a new database session for each test.
+    The session will not auto-commit, and changes persist within a test.
+    Database tables are recreated for each test via test_engine fixture.
     """
     session_factory = async_sessionmaker(
         test_engine, class_=AsyncSession, expire_on_commit=False
     )
 
     async with session_factory() as session:
-        # Use savepoint/nested transaction for isolation
-        async with session.begin_nested():
-            yield session
-            # Automatic rollback on exit
+        yield session
+        # Rollback any uncommitted changes
+        await session.rollback()
+
+
+@pytest_asyncio.fixture(scope="function", autouse=True)
+async def _configure_redis(
+    monkeypatch: pytest.MonkeyPatch,
+    request: pytest.FixtureRequest,
+) -> AsyncGenerator[None, None]:
+    """Use real redis for integration tests and a stub for unit tests."""
+    from src.auth import service as auth_service
+    from src.config import settings
+    import redis.asyncio as redis
+
+    if request.node.get_closest_marker("integration"):
+        # Create a per-test Redis client bound to the current event loop.
+        redis_client = redis.from_url(settings.redis_url, decode_responses=True)
+        monkeypatch.setattr(auth_service, "redis_client", redis_client)
+
+        try:
+            await cast(Awaitable[bool], redis_client.ping())
+            await redis_client.flushdb()
+        except Exception as exc:
+            try:
+                await redis_client.aclose()
+            except Exception:
+                pass
+            pytest.skip(f"Redis unavailable for integration tests: {str(exc)[:100]}")
+
+        yield
+
+        try:
+            await redis_client.flushdb()
+        except Exception:
+            pass
+        finally:
+            await redis_client.aclose()
+        return
+
+    # For non-integration tests, use fake Redis
+    fake_redis = _FakeRedis()
+    monkeypatch.setattr(auth_service, "redis_client", fake_redis)
+    yield
 
 
 @pytest_asyncio.fixture(scope="function")
@@ -203,7 +264,7 @@ async def admin_auth_headers(
     """Get auth headers for admin user."""
     response = await client.post(
         "/api/v1/auth/login",
-        json={"email": test_admin_user["email"], "password": "password123"},
+        data={"username": test_admin_user["email"], "password": "password123"},
     )
     assert response.status_code == 200
     data = response.json()
@@ -217,7 +278,7 @@ async def member_auth_headers(
     """Get auth headers for member user."""
     response = await client.post(
         "/api/v1/auth/login",
-        json={"email": test_member_user["email"], "password": "password123"},
+        data={"username": test_member_user["email"], "password": "password123"},
     )
     assert response.status_code == 200
     data = response.json()

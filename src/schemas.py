@@ -1,6 +1,6 @@
 from datetime import datetime
 
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, field_serializer
 
 
 def datetime_to_gmt_str(dt: datetime) -> str:
@@ -9,6 +9,13 @@ def datetime_to_gmt_str(dt: datetime) -> str:
 
 class CustomModel(BaseModel):
     model_config = ConfigDict(
-        json_encoders={datetime: datetime_to_gmt_str},
-        populate_by_name=True,
+        validate_by_name=True,
+        validate_by_alias=True,
+        from_attributes=True,
     )
+
+    @field_serializer("*", when_used="json")
+    def _serialize_datetime(self, value):
+        if isinstance(value, datetime):
+            return datetime_to_gmt_str(value)
+        return value

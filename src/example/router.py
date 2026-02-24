@@ -15,11 +15,11 @@ router = APIRouter(prefix="/posts", tags=["example"])
 
 @router.get("/", response_model=list[PostResponse])
 async def list_posts(
-    _current_user: User = Depends(get_current_user),
+    current_user: User = Depends(get_current_user),
     session: AsyncSession = Depends(get_db_session),
 ) -> list[PostResponse]:
     """List all posts in the tenant."""
-    posts = await service.list_all(session)
+    posts = await service.list_all(session, current_user.tenant_id)
     return [PostResponse.model_validate(post) for post in posts]
 
 
@@ -39,11 +39,11 @@ async def create_post(
 @router.get("/{post_id}", response_model=PostResponse)
 async def get_post(
     post_id: UUID,
-    _current_user: User = Depends(get_current_user),
+    current_user: User = Depends(get_current_user),
     session: AsyncSession = Depends(get_db_session),
 ) -> PostResponse:
     """Get a post by ID."""
-    post = await service.get_by_id(session, post_id)
+    post = await service.get_by_id(session, post_id, current_user.tenant_id)
     if not post:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Post not found")
     return PostResponse.model_validate(post)
@@ -53,11 +53,11 @@ async def get_post(
 async def update_post(
     post_id: UUID,
     data: PostUpdate,
-    _current_user: User = Depends(get_current_user),
+    current_user: User = Depends(get_current_user),
     session: AsyncSession = Depends(get_db_session),
 ) -> PostResponse:
     """Update a post."""
-    post = await service.update(session, post_id, data.model_dump(exclude_unset=True))
+    post = await service.update(session, post_id, current_user.tenant_id, data.model_dump(exclude_unset=True))
     if not post:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Post not found")
     await session.commit()
@@ -68,10 +68,10 @@ async def update_post(
 @router.delete("/{post_id}", status_code=status.HTTP_204_NO_CONTENT)
 async def delete_post(
     post_id: UUID,
-    _current_user: User = Depends(get_current_user),
+    current_user: User = Depends(get_current_user),
     session: AsyncSession = Depends(get_db_session),
 ) -> None:
     """Delete a post."""
-    if not await service.delete(session, post_id):
+    if not await service.delete(session, post_id, current_user.tenant_id):
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Post not found")
     await session.commit()

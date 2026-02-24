@@ -8,7 +8,7 @@ from src.schemas import CustomModel
 class TenantCreate(CustomModel):
     name: str = Field(min_length=1, max_length=200)
     owner_email: EmailStr
-    owner_password: str = Field(min_length=8, max_length=128)
+    owner_password: str = Field(min_length=8)
 
 
 class TenantRead(CustomModel):

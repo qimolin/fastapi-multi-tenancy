@@ -34,7 +34,7 @@ async def create_tenant_with_owner(
             password=payload.owner_password,
         )
         await db_session.commit()
-    except IntegrityError as exc:
+    except (IntegrityError, ValueError) as exc:
         await db_session.rollback()
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,

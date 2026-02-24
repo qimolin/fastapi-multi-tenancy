@@ -1,7 +1,7 @@
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
-class AppConfig(BaseSettings):
+class Config(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 
     app_name: str = "fastapi-multi-tenancy"
@@ -11,4 +11,5 @@ class AppConfig(BaseSettings):
     redis_url: str = "redis://redis:6379"
 
 
-settings = AppConfig()
+settings = Config()
+

@@ -3,6 +3,7 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, HTTPException, status
 from fastapi.security import OAuth2PasswordRequestForm
 from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.auth.constants import TOKEN_TYPE_REFRESH
@@ -90,14 +91,21 @@ async def create_tenant_user(
     db_session: AsyncSession = Depends(get_db_session),
 ) -> UserRead:
     """Create a new user in the current tenant (admin only)."""
-    user = await create_user(
-        db_session,
-        current_admin.tenant_id,
-        data.email,
-        data.password,
-        role="member",  # New users created by admin are members, not admins
-    )
-    await db_session.commit()
+    try:
+        user = await create_user(
+            db_session,
+            current_admin.tenant_id,
+            data.email,
+            data.password,
+            role="member",  # New users created by admin are members, not admins
+        )
+        await db_session.commit()
+    except (IntegrityError, ValueError) as exc:
+        await db_session.rollback()
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="User already exists",
+        ) from exc
     return UserRead(
         id=user.id,
         email=user.email,
@@ -109,11 +117,15 @@ async def create_tenant_user(
 
 @router.get("/users", response_model=list[UserRead])
 async def list_tenant_users(
-    _current_admin: User = Depends(require_admin),
+    current_admin: User = Depends(require_admin),
     db_session: AsyncSession = Depends(get_db_session),
 ) -> list[UserRead]:
     """List all users in the current tenant (admin only)."""
-    result = await db_session.execute(select(User).order_by(User.created_at.desc()))
+    result = await db_session.execute(
+        select(User)
+        .where(User.tenant_id == current_admin.tenant_id)
+        .order_by(User.created_at.desc())
+    )
     users = result.scalars().all()
     return [
         UserRead(

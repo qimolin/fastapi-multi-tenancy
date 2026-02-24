@@ -9,15 +9,24 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from src.example.models import Post
 
 
-async def list_all(session: AsyncSession) -> list[Post]:
-    """List all posts (tenant-scoped via RLS)."""
-    result = await session.execute(select(Post).order_by(Post.created_at.desc()))
+async def list_all(session: AsyncSession, tenant_id: UUID) -> list[Post]:
+    """List all posts for a specific tenant."""
+    result = await session.execute(
+        select(Post)
+        .where(Post.tenant_id == tenant_id)
+        .order_by(Post.created_at.desc())
+    )
     return list(result.scalars().all())
 
 
-async def get_by_id(session: AsyncSession, post_id: UUID) -> Post | None:
-    """Get a post by ID (tenant-scoped via RLS)."""
-    return await session.get(Post, post_id)
+async def get_by_id(session: AsyncSession, post_id: UUID, tenant_id: UUID) -> Post | None:
+    """Get a post by ID, filtered by tenant."""
+    result = await session.execute(
+        select(Post)
+        .where(Post.id == post_id)
+        .where(Post.tenant_id == tenant_id)
+    )
+    return result.scalar_one_or_none()
 
 
 async def create(session: AsyncSession, data: dict[str, Any]) -> Post:
@@ -28,9 +37,9 @@ async def create(session: AsyncSession, data: dict[str, Any]) -> Post:
     return post
 
 
-async def update(session: AsyncSession, post_id: UUID, data: dict[str, Any]) -> Post | None:
+async def update(session: AsyncSession, post_id: UUID, tenant_id: UUID, data: dict[str, Any]) -> Post | None:
     """Update a post."""
-    post = await get_by_id(session, post_id)
+    post = await get_by_id(session, post_id, tenant_id)
     if not post:
         return None
     for key, value in data.items():
@@ -40,9 +49,9 @@ async def update(session: AsyncSession, post_id: UUID, data: dict[str, Any]) -> 
     return post
 
 
-async def delete(session: AsyncSession, post_id: UUID) -> bool:
+async def delete(session: AsyncSession, post_id: UUID, tenant_id: UUID) -> bool:
     """Delete a post."""
-    post = await get_by_id(session, post_id)
+    post = await get_by_id(session, post_id, tenant_id)
     if not post:
         return False
     await session.delete(post)

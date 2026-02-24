@@ -9,9 +9,9 @@ from src.auth.config import auth_settings
 from src.auth.constants import ROLE_ADMIN, ROLE_MEMBER
 from src.auth.models import User
 from src.auth.utils import create_access_token, create_refresh_token, hash_password, verify_password
-from src.config import app_settings
+from src.config import settings
 
-redis_client = redis.from_url(app_settings.redis_url, decode_responses=True)
+redis_client = redis.from_url(settings.redis_url, decode_responses=True)
 
 
 async def get_user_by_id(db_session: AsyncSession, user_id: UUID) -> User | None:
@@ -42,6 +42,10 @@ async def create_user(
     role: str | None = None,
 ) -> User:
     """Create a user. If no role specified, check if first user (make admin) or default to member."""
+    existing_user = await get_user_by_email_global(db_session, email)
+    if existing_user:
+        raise ValueError("Email already exists")
+
     hashed = await run_in_threadpool(hash_password, password)
     
     # If no role specified, check if this is the first user in the tenant

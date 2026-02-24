@@ -32,6 +32,10 @@ include = ["src*"]
 
 [tool.pytest.ini_options]
 asyncio_mode = "auto"
+markers = [
+    "integration: tests requiring external services (db/redis)",
+    "unit: fast, isolated tests",
+]
 
 [tool.pyright]
 # Ignore missing stubs for packages without type hints
