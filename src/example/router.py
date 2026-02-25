@@ -33,7 +33,9 @@ async def create_post(
     session: AsyncSession = Depends(get_db_session),
 ) -> PostResponse:
     """Create a new post."""
-    post = await service.create(session, {**data.model_dump(), "tenant_id": current_user.tenant_id})
+    post = await service.create(
+        session, {**data.model_dump(), "tenant_id": current_user.tenant_id}
+    )
     await session.commit()
     await session.refresh(post)
     log_audit_event(
@@ -55,7 +57,9 @@ async def get_post(
     """Get a post by ID."""
     post = await service.get_by_id(session, post_id, current_user.tenant_id)
     if not post:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Post not found")
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail="Post not found"
+        )
     return PostResponse.model_validate(post)
 
 
@@ -67,7 +71,9 @@ async def update_post(
     session: AsyncSession = Depends(get_db_session),
 ) -> PostResponse:
     """Update a post."""
-    post = await service.update(session, post_id, current_user.tenant_id, data.model_dump(exclude_unset=True))
+    post = await service.update(
+        session, post_id, current_user.tenant_id, data.model_dump(exclude_unset=True)
+    )
     if not post:
         log_audit_event(
             "post.update",
@@ -77,7 +83,9 @@ async def update_post(
             target_id=str(post_id),
             details={"reason": "not_found"},
         )
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Post not found")
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail="Post not found"
+        )
     await session.commit()
     await session.refresh(post)
     log_audit_event(
@@ -106,7 +114,9 @@ async def delete_post(
             target_id=str(post_id),
             details={"reason": "not_found"},
         )
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Post not found")
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail="Post not found"
+        )
     await session.commit()
     log_audit_event(
         "post.delete",

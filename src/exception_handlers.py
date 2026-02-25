@@ -18,7 +18,9 @@ def validation_exception_handler(
     """Handle Pydantic validation errors."""
     if isinstance(exc, RequestValidationError):
         errors = exc.errors()
-        logger.warning(f"Validation error for {request.method} {request.url.path}: {errors}")
+        logger.warning(
+            f"Validation error for {request.method} {request.url.path}: {errors}"
+        )
         return JSONResponse(
             status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
             content=ErrorResponse(
@@ -27,7 +29,10 @@ def validation_exception_handler(
                 message="Request validation failed",
                 details={
                     "field_errors": [
-                        {"field": ".".join(str(x) for x in err["loc"][1:]), "message": err["msg"]}
+                        {
+                            "field": ".".join(str(x) for x in err["loc"][1:]),
+                            "message": err["msg"],
+                        }
                         for err in errors
                     ]
                 },
@@ -46,7 +51,9 @@ def validation_exception_handler(
 
 def generic_exception_handler(request: Request, exc: Exception) -> JSONResponse:
     """Handle unexpected exceptions."""
-    logger.error(f"Unhandled exception for {request.method} {request.url.path}", exc_info=exc)
+    logger.error(
+        f"Unhandled exception for {request.method} {request.url.path}", exc_info=exc
+    )
     return JSONResponse(
         status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
         content=ErrorResponse(

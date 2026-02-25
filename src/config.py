@@ -15,6 +15,9 @@ class Config(BaseSettings):
     audit_log_max_bytes: int = 100 * 1024 * 1024
     audit_log_backup_count: int = 5
 
+    # CORS origins separated by comma (e.g. "http://localhost:3000,https://app.example.com")
+    cors_origins: str = "http://localhost:3000,http://localhost:8000"
+
     @field_validator("database_url")
     @classmethod
     def validate_database_url(cls, v: str) -> str:
@@ -31,5 +34,10 @@ class Config(BaseSettings):
             raise ValueError("redis_url is required")
         return v
 
+    @property
+    def cors_origins_list(self) -> list[str]:
+        """Parse CORS origins from comma-separated string."""
+        return [o.strip() for o in self.cors_origins.split(",") if o.strip()]
 
-settings = Config() # type: ignore
+
+settings = Config()  # type: ignore

@@ -19,7 +19,9 @@ def verify_password(password: str, hashed_password: str) -> bool:
 
 
 def create_access_token(subject: str, tenant_id: UUID) -> str:
-    return _create_token(subject, tenant_id, TOKEN_TYPE_ACCESS, auth_settings.access_token_expire_minutes)
+    return _create_token(
+        subject, tenant_id, TOKEN_TYPE_ACCESS, auth_settings.access_token_expire_minutes
+    )
 
 
 def create_refresh_token(subject: str, tenant_id: UUID, jti: str) -> str:
@@ -32,7 +34,13 @@ def create_refresh_token(subject: str, tenant_id: UUID, jti: str) -> str:
     )
 
 
-def _create_token(subject: str, tenant_id: UUID, token_type: str, expires_minutes: int, jti: str | None = None) -> str:
+def _create_token(
+    subject: str,
+    tenant_id: UUID,
+    token_type: str,
+    expires_minutes: int,
+    jti: str | None = None,
+) -> str:
     now = datetime.now(timezone.utc)
     expire = now + timedelta(minutes=expires_minutes)
     payload: dict[str, Any] = {
@@ -44,11 +52,17 @@ def _create_token(subject: str, tenant_id: UUID, token_type: str, expires_minute
     }
     if jti:
         payload["jti"] = jti
-    return jwt.encode(payload, auth_settings.jwt_secret_key, algorithm=auth_settings.jwt_algorithm)
+    return jwt.encode(
+        payload, auth_settings.jwt_secret_key, algorithm=auth_settings.jwt_algorithm
+    )
 
 
 def decode_token(token: str) -> dict[str, Any]:
     try:
-        return jwt.decode(token, auth_settings.jwt_secret_key, algorithms=[auth_settings.jwt_algorithm])
+        return jwt.decode(
+            token,
+            auth_settings.jwt_secret_key,
+            algorithms=[auth_settings.jwt_algorithm],
+        )
     except JWTError as exc:
         raise ValueError("Invalid or expired token") from exc

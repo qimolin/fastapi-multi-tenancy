@@ -10,7 +10,13 @@ from src.auth.constants import TOKEN_TYPE_REFRESH
 from src.auth.dependencies import get_current_user, require_admin
 from src.auth.models import User
 from src.auth.schemas import RefreshRequest, TokenPair, UserRead, UserCreate
-from src.auth.service import authenticate_user_global, create_user, issue_tokens, revoke_refresh_token, validate_refresh_token
+from src.auth.service import (
+    authenticate_user_global,
+    create_user,
+    issue_tokens,
+    revoke_refresh_token,
+    validate_refresh_token,
+)
 from src.auth.utils import decode_token
 from src.audit.constants import AUDIT_STATUS_FAILURE, AUDIT_STATUS_SUCCESS
 from src.audit.utils import log_audit_event
@@ -37,14 +43,18 @@ async def login(
     form_data: OAuth2PasswordRequestForm = Depends(),
     db_session: AsyncSession = Depends(get_db_session),
 ) -> TokenPair:
-    user = await authenticate_user_global(db_session, form_data.username, form_data.password)
+    user = await authenticate_user_global(
+        db_session, form_data.username, form_data.password
+    )
     if not user:
         log_audit_event(
             "auth.login",
             AUDIT_STATUS_FAILURE,
             details={"email": form_data.username},
         )
-        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid credentials")
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid credentials"
+        )
     tokens = await issue_tokens(user.tenant_id, user.id)
     log_audit_event(
         "auth.login",
@@ -60,36 +70,69 @@ async def refresh_tokens(payload: RefreshRequest) -> TokenPair:
     try:
         token_data = decode_token(payload.refresh_token)
     except ValueError as exc:
-        log_audit_event("auth.refresh", AUDIT_STATUS_FAILURE, details={"reason": "decode"})
-        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid refresh token") from exc
+        log_audit_event(
+            "auth.refresh", AUDIT_STATUS_FAILURE, details={"reason": "decode"}
+        )
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid refresh token"
+        ) from exc
 
     if token_data.get("type") != TOKEN_TYPE_REFRESH:
-        log_audit_event("auth.refresh", AUDIT_STATUS_FAILURE, details={"reason": "type"})
-        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid token type")
+        log_audit_event(
+            "auth.refresh", AUDIT_STATUS_FAILURE, details={"reason": "type"}
+        )
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid token type"
+        )
 
     tenant_id_str = token_data.get("tenant_id")
     if not tenant_id_str:
-        log_audit_event("auth.refresh", AUDIT_STATUS_FAILURE, details={"reason": "tenant_id"})
-        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid refresh token")
-    
+        log_audit_event(
+            "auth.refresh", AUDIT_STATUS_FAILURE, details={"reason": "tenant_id"}
+        )
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid refresh token"
+        )
+
     try:
         tenant_id = UUID(tenant_id_str)
     except ValueError as exc:
-        log_audit_event("auth.refresh", AUDIT_STATUS_FAILURE, details={"reason": "tenant_id"})
-        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid tenant ID in token") from exc
+        log_audit_event(
+            "auth.refresh", AUDIT_STATUS_FAILURE, details={"reason": "tenant_id"}
+        )
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Invalid tenant ID in token",
+        ) from exc
 
     jti = token_data.get("jti")
     if not jti or not await validate_refresh_token(tenant_id, jti):
-        log_audit_event("auth.refresh", AUDIT_STATUS_FAILURE, tenant_id=str(tenant_id), details={"reason": "revoked"})
-        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Refresh token revoked")
+        log_audit_event(
+            "auth.refresh",
+            AUDIT_STATUS_FAILURE,
+            tenant_id=str(tenant_id),
+            details={"reason": "revoked"},
+        )
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED, detail="Refresh token revoked"
+        )
 
     await revoke_refresh_token(tenant_id, jti)
     subject = token_data.get("sub")
     if not subject:
-        log_audit_event("auth.refresh", AUDIT_STATUS_FAILURE, tenant_id=str(tenant_id), details={"reason": "sub"})
-        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid refresh token")
+        log_audit_event(
+            "auth.refresh",
+            AUDIT_STATUS_FAILURE,
+            tenant_id=str(tenant_id),
+            details={"reason": "sub"},
+        )
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid refresh token"
+        )
     tokens = await issue_tokens(tenant_id, UUID(subject))
-    log_audit_event("auth.refresh", AUDIT_STATUS_SUCCESS, tenant_id=str(tenant_id), actor_id=subject)
+    log_audit_event(
+        "auth.refresh", AUDIT_STATUS_SUCCESS, tenant_id=str(tenant_id), actor_id=subject
+    )
     return TokenPair(**tokens)
 
 

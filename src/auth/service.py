@@ -8,7 +8,12 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from src.auth.config import auth_settings
 from src.auth.constants import ROLE_ADMIN, ROLE_MEMBER
 from src.auth.models import User
-from src.auth.utils import create_access_token, create_refresh_token, hash_password, verify_password
+from src.auth.utils import (
+    create_access_token,
+    create_refresh_token,
+    hash_password,
+    verify_password,
+)
 from src.config import settings
 
 redis_client = redis.from_url(settings.redis_url, decode_responses=True)
@@ -19,7 +24,9 @@ async def get_user_by_id(db_session: AsyncSession, user_id: UUID) -> User | None
     return result.scalar_one_or_none()
 
 
-async def get_user_by_email(db_session: AsyncSession, tenant_id: UUID, email: str) -> User | None:
+async def get_user_by_email(
+    db_session: AsyncSession, tenant_id: UUID, email: str
+) -> User | None:
     result = await db_session.execute(
         select(User).where(User.tenant_id == tenant_id, User.email == email)
     )
@@ -28,9 +35,7 @@ async def get_user_by_email(db_session: AsyncSession, tenant_id: UUID, email: st
 
 async def get_user_by_email_global(db_session: AsyncSession, email: str) -> User | None:
     """Get user by email across all tenants (for login flow)."""
-    result = await db_session.execute(
-        select(User).where(User.email == email)
-    )
+    result = await db_session.execute(select(User).where(User.email == email))
     return result.scalar_one_or_none()
 
 
@@ -47,7 +52,7 @@ async def create_user(
         raise ValueError("Email already exists")
 
     hashed = await run_in_threadpool(hash_password, password)
-    
+
     # If no role specified, check if this is the first user in the tenant
     if role is None:
         result = await db_session.execute(
@@ -55,7 +60,7 @@ async def create_user(
         )
         user_count = result.scalar() or 0
         role = ROLE_ADMIN if user_count == 0 else ROLE_MEMBER
-    
+
     user = User(tenant_id=tenant_id, email=email, hashed_password=hashed, role=role)
     db_session.add(user)
     await db_session.flush()

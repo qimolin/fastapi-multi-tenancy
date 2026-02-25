@@ -4,6 +4,7 @@ from typing import Any
 
 from fastapi import FastAPI
 from fastapi.exceptions import RequestValidationError
+from fastapi.middleware.cors import CORSMiddleware
 from redis import asyncio as aioredis
 from sqlalchemy import text
 
@@ -17,6 +18,7 @@ from src.exception_handlers import (
 )
 from src.health.router import router as health_router
 from src.logging_config import configure_logging
+from src.middleware import CorrelationIDMiddleware
 from src.tenants.router import router as tenants_router
 
 configure_logging()
@@ -54,7 +56,7 @@ async def lifespan(app: FastAPI):
     try:
         redis = aioredis.from_url(settings.redis_url, decode_responses=True)
         await redis.ping()  # type: ignore
-        await redis.close()
+        await redis.aclose()
         logger.info("✓ Redis connected")
     except Exception as e:
         logger.error(f"✗ Failed to connect to Redis: {e}")
@@ -76,11 +78,23 @@ async def lifespan(app: FastAPI):
 app_configs["lifespan"] = lifespan
 app = FastAPI(**app_configs)
 
+# Add middlewares
+app.add_middleware(CorrelationIDMiddleware)
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=settings.cors_origins_list,
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+    expose_headers=["X-Correlation-ID"],
+)
+
 # Register exception handlers
 app.add_exception_handler(RequestValidationError, validation_exception_handler)
 app.add_exception_handler(Exception, generic_exception_handler)
 
+# Register routers
 app.include_router(health_router)
-app.include_router(tenants_router, prefix=API_PREFIX)
 app.include_router(auth_router, prefix=API_PREFIX)
+app.include_router(tenants_router, prefix=API_PREFIX)
 app.include_router(example_router, prefix=API_PREFIX)
