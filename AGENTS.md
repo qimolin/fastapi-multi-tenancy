@@ -1,6 +1,20 @@
 # FastAPI Best Practices for AI Agents
 
-This document provides guidelines for AI agents working on FastAPI projects. Follow these conventions when writing or modifying code.
+This document provides guidelines for AI agents working on FastAPI projects. Follow these conventions when writing or modifying code, or when running development tasks.
+
+## Common Commands
+
+Use the Makefile for all development tasks:
+
+```shell
+make run               # Start development server
+make migrate           # Run database migrations
+make reset-schema      # Reset database schema
+make test              # Run all tests
+make test-unit         # Run unit tests (fast)
+make test-integration  # Run integration tests
+make test-cov          # Run tests with coverage
+```
 
 ## Project Structure
 
@@ -231,9 +245,8 @@ async def test_endpoint(client: AsyncClient):
 ```
 
 **Dependencies:**
-- `httpx>=0.24.0` - HTTP client for testing
-- `anyio>=4.0.0` - Backend-agnostic async support (FastAPI recommended)
-- `pytest>=9.0.2`, `pytest-cov>=7.0.0` - Test framework
+- `httpx` - HTTP client for testing
+- `pytest`- Test framework
 
 ### Organization
 
@@ -332,3 +345,6 @@ ruff format src
 | Shared validation | Chain dependencies |
 | Config per domain | Separate `BaseSettings` classes |
 | Complex DB queries | SQL with JSON aggregation |
+| Run all tests | `make test` |
+| Run unit tests only | `make test-unit` (fast, ~3s) |
+| Run integration tests | `make test-integration` (requires docker) |
