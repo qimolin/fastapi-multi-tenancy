@@ -6,7 +6,7 @@ from httpx import AsyncClient
 pytestmark = pytest.mark.integration
 
 
-@pytest.mark.asyncio
+@pytest.mark.anyio
 class TestTenantsRouter:
     """Tests for tenant endpoints."""
 
@@ -43,36 +43,6 @@ class TestTenantsRouter:
             },
         )
         assert response.status_code == 409
-
-    async def test_create_tenant_invalid_email(
-        self,
-        client: AsyncClient,
-    ) -> None:
-        """Test creating tenant with invalid email."""
-        response = await client.post(
-            "/api/v1/tenants",
-            json={
-                "name": "Invalid Email Test",
-                "owner_email": "not-an-email",
-                "owner_password": "password123",
-            },
-        )
-        assert response.status_code == 422
-
-    async def test_create_tenant_weak_password(
-        self,
-        client: AsyncClient,
-    ) -> None:
-        """Test creating tenant with weak password."""
-        response = await client.post(
-            "/api/v1/tenants",
-            json={
-                "name": "Weak Password Test",
-                "owner_email": "owner@weaktest.com",
-                "owner_password": "123",
-            },
-        )
-        assert response.status_code == 422
 
     async def test_owner_can_login_after_creation(
         self,

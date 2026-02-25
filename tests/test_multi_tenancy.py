@@ -13,7 +13,7 @@ from uuid import uuid4
 pytestmark = pytest.mark.integration
 
 
-@pytest.mark.asyncio
+@pytest.mark.anyio
 class TestMultiTenancyIsolation:
     """Tests for multi-tenant data isolation."""
 

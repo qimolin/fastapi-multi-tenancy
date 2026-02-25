@@ -7,7 +7,6 @@ from typing import Any, AsyncGenerator, Awaitable, cast
 
 import asyncpg
 import pytest
-import pytest_asyncio
 from httpx import AsyncClient, ASGITransport
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 
@@ -89,7 +88,7 @@ def _ensure_test_database_exists() -> None:
         pass
 
 
-@pytest_asyncio.fixture(scope="function")
+@pytest.fixture(scope="function")
 async def test_engine() -> AsyncGenerator[Any, None]:
     """
     Create test database engine and schema for each test function.
@@ -110,7 +109,7 @@ async def test_engine() -> AsyncGenerator[Any, None]:
     await engine.dispose()
 
 
-@pytest_asyncio.fixture(scope="function")
+@pytest.fixture(scope="function")
 async def test_db_session(test_engine: Any) -> AsyncGenerator[AsyncSession, None]:
     """
     Create a new database session for each test.
@@ -127,7 +126,7 @@ async def test_db_session(test_engine: Any) -> AsyncGenerator[AsyncSession, None
         await session.rollback()
 
 
-@pytest_asyncio.fixture(scope="function", autouse=True)
+@pytest.fixture(scope="function")
 async def _configure_redis(
     monkeypatch: pytest.MonkeyPatch,
     request: pytest.FixtureRequest,
@@ -168,8 +167,10 @@ async def _configure_redis(
     yield
 
 
-@pytest_asyncio.fixture(scope="function")
-async def client(test_db_session: AsyncSession) -> AsyncGenerator[AsyncClient, None]:
+@pytest.fixture(scope="function")
+async def client(
+    test_db_session: AsyncSession, _configure_redis: None
+) -> AsyncGenerator[AsyncClient, None]:
     """Create test HTTP client with dependency override."""
     def override_get_db_session() -> AsyncSession:
         return test_db_session
@@ -185,7 +186,7 @@ async def client(test_db_session: AsyncSession) -> AsyncGenerator[AsyncClient, N
     app.dependency_overrides.clear()
 
 
-@pytest_asyncio.fixture(scope="function")
+@pytest.fixture(scope="function")
 async def test_tenant(test_db_session: AsyncSession) -> dict[str, Any]:
     """Create a test tenant."""
     from uuid import uuid4
@@ -201,7 +202,7 @@ async def test_tenant(test_db_session: AsyncSession) -> dict[str, Any]:
     return {"id": tenant.id, "name": tenant.name}
 
 
-@pytest_asyncio.fixture(scope="function")
+@pytest.fixture(scope="function")
 async def test_admin_user(
     test_db_session: AsyncSession, test_tenant: dict[str, Any]
 ) -> dict[str, Any]:
@@ -229,7 +230,7 @@ async def test_admin_user(
     }
 
 
-@pytest_asyncio.fixture(scope="function")
+@pytest.fixture(scope="function")
 async def test_member_user(
     test_db_session: AsyncSession, test_tenant: dict[str, Any]
 ) -> dict[str, Any]:
@@ -257,7 +258,7 @@ async def test_member_user(
     }
 
 
-@pytest_asyncio.fixture(scope="function")
+@pytest.fixture(scope="function")
 async def admin_auth_headers(
     client: AsyncClient, test_admin_user: dict[str, Any]
 ) -> dict[str, str]:
@@ -271,7 +272,7 @@ async def admin_auth_headers(
     return {"Authorization": f"Bearer {data['access_token']}"}
 
 
-@pytest_asyncio.fixture(scope="function")
+@pytest.fixture(scope="function")
 async def member_auth_headers(
     client: AsyncClient, test_member_user: dict[str, Any]
 ) -> dict[str, str]:

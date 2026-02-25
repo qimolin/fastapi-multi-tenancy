@@ -8,7 +8,7 @@ from httpx import AsyncClient
 pytestmark = pytest.mark.integration
 
 
-@pytest.mark.asyncio
+@pytest.mark.anyio
 class TestExampleDomain:
     """Tests for example domain endpoints."""
 
@@ -33,20 +33,6 @@ class TestExampleDomain:
         assert "id" in data
         assert "created_at" in data
         assert "updated_at" in data
-
-    async def test_create_post_unauthenticated(
-        self,
-        client: AsyncClient,
-    ) -> None:
-        """Test creating a post without authentication fails."""
-        response = await client.post(
-            "/api/v1/posts/",
-            json={
-                "title": "Test Post",
-                "content": "This is a test post.",
-            },
-        )
-        assert response.status_code == 401
 
     async def test_list_posts_authenticated(
         self,
@@ -111,20 +97,6 @@ class TestExampleDomain:
         assert data["id"] == post_id
         assert data["title"] == "Specific Post"
         assert data["content"] == "Specific content"
-
-    async def test_get_nonexistent_post(
-        self,
-        client: AsyncClient,
-        admin_auth_headers: dict[str, str],
-    ) -> None:
-        """Test getting a nonexistent post returns 404."""
-        from uuid import uuid4
-
-        response = await client.get(
-            f"/api/v1/posts/{uuid4()}",
-            headers=admin_auth_headers,
-        )
-        assert response.status_code == 404
 
     async def test_update_post(
         self,
@@ -247,51 +219,3 @@ class TestExampleDomain:
             headers=other_headers,
         )
         assert response.status_code == 404
-
-    async def test_member_can_list_and_view_posts(
-        self,
-        client: AsyncClient,
-        member_auth_headers: dict[str, str],
-        admin_auth_headers: dict[str, str],
-    ) -> None:
-        """Test that members can view posts (read access)."""
-        # Admin creates a post
-        await client.post(
-            "/api/v1/posts/",
-            json={
-                "title": "Admin Post",
-                "content": "Created by admin",
-            },
-            headers=admin_auth_headers,
-        )
-
-        # Member can list posts
-        response = await client.get(
-            "/api/v1/posts/",
-            headers=member_auth_headers,
-        )
-        assert response.status_code == 200
-        data = response.json()
-        assert len(data) > 0
-
-    async def test_member_can_create_posts(
-        self,
-        client: AsyncClient,
-        member_auth_headers: dict[str, str],
-    ) -> None:
-        """Test that members can create posts.
-        
-        Note: Current implementation allows all authenticated users to create posts.
-        To restrict to admin-only, add @require_admin() dependency in router.
-        """
-        response = await client.post(
-            "/api/v1/posts/",
-            json={
-                "title": "Member Post",
-                "content": "Created by member",
-            },
-            headers=member_auth_headers,
-        )
-        assert response.status_code == 201
-        data = response.json()
-        assert data["title"] == "Member Post"

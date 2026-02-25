@@ -222,7 +222,7 @@ async def client():
     ) as client:
         yield client
 
-@pytest.mark.asyncio
+@pytest.mark.anyio
 async def test_endpoint(client: AsyncClient):
     resp = await client.post("/posts")
     assert resp.status_code == 201

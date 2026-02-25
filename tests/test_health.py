@@ -6,7 +6,7 @@ from httpx import AsyncClient
 pytestmark = pytest.mark.integration
 
 
-@pytest.mark.asyncio
+@pytest.mark.anyio
 async def test_health_check(client: AsyncClient) -> None:
     """Test health check endpoint."""
     response = await client.get("/health")
@@ -15,7 +15,7 @@ async def test_health_check(client: AsyncClient) -> None:
     assert data["status"] == "ok"
 
 
-@pytest.mark.asyncio
+@pytest.mark.anyio
 async def test_health_check_without_auth(client: AsyncClient) -> None:
     """Test that health check doesn't require authentication."""
     response = await client.get("/health")
