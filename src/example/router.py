@@ -5,10 +5,11 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from src.auth.dependencies import get_current_user
 from src.auth.models import User
 from src.audit.constants import AUDIT_STATUS_SUCCESS, AUDIT_STATUS_FAILURE
 from src.audit.utils import log_audit_event
-from src.dependencies import get_current_user, get_db_session
+from src.database import get_db_session
 from src.example import service
 from src.example.schemas import PostCreate, PostUpdate, PostResponse
 

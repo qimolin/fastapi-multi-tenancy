@@ -11,8 +11,8 @@ from httpx import AsyncClient, ASGITransport
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 
 from src.config import settings
+from src.database import get_db_session
 from src.models import Base
-from src.dependencies import get_db_session
 from src.main import app
 
 
