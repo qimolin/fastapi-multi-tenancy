@@ -1,4 +1,5 @@
 from datetime import datetime
+from typing import Any
 
 from pydantic import BaseModel, ConfigDict, field_serializer
 
@@ -19,3 +20,12 @@ class CustomModel(BaseModel):
         if isinstance(value, datetime):
             return datetime_to_gmt_str(value)
         return value
+
+
+class ErrorResponse(BaseModel):
+    """Standardized error response schema."""
+
+    status_code: int
+    error: str
+    message: str
+    details: dict[str, Any] | None = None

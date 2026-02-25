@@ -3,7 +3,7 @@
 Sets up a test database and handles cleanup between tests.
 """
 
-from typing import Any, AsyncGenerator, Awaitable, cast
+from typing import Any, AsyncGenerator
 
 import asyncpg
 import pytest
@@ -142,7 +142,7 @@ async def _configure_redis(
         monkeypatch.setattr(auth_service, "redis_client", redis_client)
 
         try:
-            await cast(Awaitable[bool], redis_client.ping())
+            await redis_client.ping() # type: ignore
             await redis_client.flushdb()
         except Exception as exc:
             try:
