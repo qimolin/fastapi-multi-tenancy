@@ -2,6 +2,8 @@
 
 A reusable FastAPI template with row-level multi-tenancy using a `tenant_id` column across tenant-scoped tables. Includes JWT access/refresh auth, PostgreSQL, Redis, SQLAlchemy, Alembic, and uv for package management.
 
+> **About this template**: This is a personal starter template designed to jumpstart multi-tenant FastAPI projects. It's open for anyone to use, fork, and adapt to their specific needs. Feel free to extend it, remove what you don't need, or improve it based on your requirements.
+
 ## Features
 - Row-level multi-tenancy via `tenant_id`
 - JWT access + refresh tokens
