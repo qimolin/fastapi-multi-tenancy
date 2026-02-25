@@ -1,4 +1,4 @@
-.PHONY: run reset-schema migrate seed fresh test test-unit test-integration test-cov
+.PHONY: run reset-schema migrate test test-unit test-integration test-cov
 
 PYTHON := uv run python
 ALEMBIC := uv run alembic
@@ -15,13 +15,6 @@ reset-schema:
 migrate:
 	@echo "Running migrations..."
 	$(ALEMBIC) upgrade head
-
-seed:
-	@echo "Seeding database..."
-	$(PYTHON) -m src.locations.seed
-
-fresh: reset-schema migrate seed
-	@echo "Database reset, migrated, and seeded."
 
 test:
 	@echo "Running all tests..."

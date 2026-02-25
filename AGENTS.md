@@ -209,7 +209,9 @@ app = FastAPI(**app_configs)
 
 ## Testing
 
-Use async test client from the start:
+### Setup
+
+Use `httpx` with `anyio` for async tests:
 ```python
 import pytest
 from httpx import AsyncClient, ASGITransport
@@ -227,6 +229,88 @@ async def test_endpoint(client: AsyncClient):
     resp = await client.post("/posts")
     assert resp.status_code == 201
 ```
+
+**Dependencies:**
+- `httpx>=0.24.0` - HTTP client for testing
+- `anyio>=4.0.0` - Backend-agnostic async support (FastAPI recommended)
+- `pytest>=9.0.2`, `pytest-cov>=7.0.0` - Test framework
+
+### Organization
+
+Organize tests **by domain**, not by test type:
+```
+tests/
+├── auth/
+│   ├── test_router.py        # Integration tests
+│   ├── test_utils.py         # Unit tests
+│   └── test_dependencies.py  # Unit tests
+├── example/
+│   └── test_router.py
+├── tenants/
+│   └── test_router.py
+└── test_multi_tenancy.py     # Cross-cutting concerns
+```
+
+**Do NOT separate into `unit/` and `integration/` folders** - keep related tests together by feature.
+
+### Test Strategy
+
+**Integration Tests** (`@pytest.mark.integration`):
+- Test complete workflows (login → token → authenticated request)
+- Test critical security boundaries (tenant isolation, RBAC)
+- Test database interactions and state changes
+- Use real database fixtures (`test_db_session`)
+
+**Unit Tests** (`@pytest.mark.anyio`):
+- Test pure functions in `utils.py` (password hashing, token generation)
+- Test business logic isolated from database/HTTP
+- Fast, no external dependencies
+
+**Avoid Testing:**
+- ❌ Pydantic validation (tested by Pydantic itself)
+- ❌ FastAPI framework features (path params, dependency injection)
+- ❌ Redundant workflows already covered by other tests
+- ❌ Log file formats (unless compliance requirement)
+
+**Example - What to Test:**
+```python
+# ✅ DO: Test critical workflow
+async def test_refresh_token_rotation(client: AsyncClient):
+    # Login → Get tokens → Refresh → Old token revoked
+    ...
+
+# ✅ DO: Test security boundary
+async def test_tenant_cannot_see_other_tenant_posts(client: AsyncClient):
+    ...
+
+# ✅ DO: Test pure business logic
+def test_hash_password_uses_bcrypt():
+    hashed = hash_password("test123")
+    assert verify_password("test123", hashed)
+
+# ❌ DON'T: Test Pydantic validation
+async def test_email_validation():  # Pydantic does this
+    response = await client.post("/users", json={"email": "invalid"})
+    assert response.status_code == 422
+
+# ❌ DON'T: Test same workflow multiple times
+async def test_login_creates_audit_log():  # If test_login_success already works
+    ...
+```
+
+### Running Tests
+
+Use the Makefile for all test commands:
+```shell
+make test              # Run all tests
+make test-unit         # Run unit tests only (fast, no DB/Redis)
+make test-integration  # Run integration tests (requires docker-compose up -d)
+make test-cov          # Run with coverage report
+```
+
+**Markers:**
+- `@pytest.mark.integration` - Integration tests (require database/redis)
+- `@pytest.mark.anyio` - All async tests (both unit and integration)
 
 ## Linting
 
