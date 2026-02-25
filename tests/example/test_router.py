@@ -167,7 +167,7 @@ class TestExampleDomain:
         test_tenant: dict[str, Any],
     ) -> None:
         """Test that posts are isolated per tenant.
-        
+
         This is handled by PostgreSQL RLS policies at the database level.
         The app layer also enforces this via tenant_id in the session.
         """
@@ -211,7 +211,9 @@ class TestExampleDomain:
             "/api/v1/auth/login",
             data={"username": "user2@test.com", "password": "password123"},
         )
-        other_headers = {"Authorization": f"Bearer {login_response.json()['access_token']}"}
+        other_headers = {
+            "Authorization": f"Bearer {login_response.json()['access_token']}"
+        }
 
         # Second user should NOT see first tenant's post
         response = await client.get(

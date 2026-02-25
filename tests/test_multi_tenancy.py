@@ -72,7 +72,9 @@ class TestMultiTenancyIsolation:
             "/api/v1/auth/login",
             data={"username": "user2@test.com", "password": "password123"},
         )
-        tenant2_headers = {"Authorization": f"Bearer {login_response.json()['access_token']}"}
+        tenant2_headers = {
+            "Authorization": f"Bearer {login_response.json()['access_token']}"
+        }
 
         # Second tenant user should see empty list
         list_response = await client.get("/api/v1/posts/", headers=tenant2_headers)
@@ -80,7 +82,9 @@ class TestMultiTenancyIsolation:
         assert len(list_response.json()) == 0
 
         # Second tenant user should not be able to access first tenant's post
-        get_response = await client.get(f"/api/v1/posts/{post1_id}", headers=tenant2_headers)
+        get_response = await client.get(
+            f"/api/v1/posts/{post1_id}", headers=tenant2_headers
+        )
         assert get_response.status_code == 404
 
     async def test_users_cannot_update_other_tenant_posts(
@@ -127,7 +131,9 @@ class TestMultiTenancyIsolation:
             "/api/v1/auth/login",
             data={"username": "updater@test.com", "password": "password123"},
         )
-        tenant2_headers = {"Authorization": f"Bearer {login_response.json()['access_token']}"}
+        tenant2_headers = {
+            "Authorization": f"Bearer {login_response.json()['access_token']}"
+        }
 
         # Attempt to update first tenant's post should fail
         update_response = await client.put(
@@ -138,7 +144,9 @@ class TestMultiTenancyIsolation:
         assert update_response.status_code == 404
 
         # Verify original post unchanged
-        get_response = await client.get(f"/api/v1/posts/{post_id}", headers=admin_auth_headers)
+        get_response = await client.get(
+            f"/api/v1/posts/{post_id}", headers=admin_auth_headers
+        )
         assert get_response.status_code == 200
         assert get_response.json()["title"] == "Original Title"
 
@@ -186,14 +194,20 @@ class TestMultiTenancyIsolation:
             "/api/v1/auth/login",
             data={"username": "deleter@test.com", "password": "password123"},
         )
-        tenant2_headers = {"Authorization": f"Bearer {login_response.json()['access_token']}"}
+        tenant2_headers = {
+            "Authorization": f"Bearer {login_response.json()['access_token']}"
+        }
 
         # Attempt to delete first tenant's post should fail
-        delete_response = await client.delete(f"/api/v1/posts/{post_id}", headers=tenant2_headers)
+        delete_response = await client.delete(
+            f"/api/v1/posts/{post_id}", headers=tenant2_headers
+        )
         assert delete_response.status_code == 404
 
         # Verify post still exists
-        get_response = await client.get(f"/api/v1/posts/{post_id}", headers=admin_auth_headers)
+        get_response = await client.get(
+            f"/api/v1/posts/{post_id}", headers=admin_auth_headers
+        )
         assert get_response.status_code == 200
 
     async def test_multiple_tenants_can_have_posts_simultaneously(
@@ -236,7 +250,9 @@ class TestMultiTenancyIsolation:
             "/api/v1/auth/login",
             data={"username": "concurrent@test.com", "password": "password123"},
         )
-        tenant2_headers = {"Authorization": f"Bearer {login_response.json()['access_token']}"}
+        tenant2_headers = {
+            "Authorization": f"Bearer {login_response.json()['access_token']}"
+        }
 
         response2 = await client.post(
             "/api/v1/posts/",
@@ -294,7 +310,7 @@ class TestMultiTenancyIsolation:
         response1 = await client.get("/api/v1/auth/users", headers=admin_auth_headers)
         assert response1.status_code == 200
         users1 = response1.json()
-        
+
         # Should only see users from first tenant
         assert len(users1) == 1
         assert all(user["email"] != "other@test.com" for user in users1)
@@ -304,13 +320,15 @@ class TestMultiTenancyIsolation:
             "/api/v1/auth/login",
             data={"username": "other@test.com", "password": "password123"},
         )
-        tenant2_headers = {"Authorization": f"Bearer {login_response.json()['access_token']}"}
+        tenant2_headers = {
+            "Authorization": f"Bearer {login_response.json()['access_token']}"
+        }
 
         # Second tenant admin lists users
         response2 = await client.get("/api/v1/auth/users", headers=tenant2_headers)
         assert response2.status_code == 200
         users2 = response2.json()
-        
+
         # Should only see users from second tenant
         assert len(users2) == 1
         assert users2[0]["email"] == "other@test.com"

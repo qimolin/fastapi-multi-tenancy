@@ -142,7 +142,7 @@ async def _configure_redis(
         monkeypatch.setattr(auth_service, "redis_client", redis_client)
 
         try:
-            await redis_client.ping() # type: ignore
+            await redis_client.ping()  # type: ignore
             await redis_client.flushdb()
         except Exception as exc:
             try:
@@ -172,6 +172,7 @@ async def client(
     test_db_session: AsyncSession, _configure_redis: None
 ) -> AsyncGenerator[AsyncClient, None]:
     """Create test HTTP client with dependency override."""
+
     def override_get_db_session() -> AsyncSession:
         return test_db_session
 

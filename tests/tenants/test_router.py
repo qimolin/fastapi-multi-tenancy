@@ -109,7 +109,7 @@ class TestTenantsRouter:
         client: AsyncClient,
     ) -> None:
         """Test that the same email cannot be used across different tenants.
-        
+
         Note: This depends on whether your system allows email reuse across tenants.
         Current implementation uses unique constraint on email globally.
         """

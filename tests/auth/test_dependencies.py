@@ -1,7 +1,6 @@
 """Unit tests for authentication constants and validation logic."""
 
 import pytest
-from uuid import uuid4
 
 from src.auth.constants import ROLE_ADMIN, ROLE_MEMBER
 
@@ -21,4 +20,3 @@ class TestAuthenticationConstants:
     def test_role_constants_are_different(self):
         """Admin and member roles should be different."""
         assert ROLE_ADMIN != ROLE_MEMBER
-

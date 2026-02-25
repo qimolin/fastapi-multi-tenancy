@@ -23,11 +23,15 @@ class TestRoleBasedAccessControl:
     ) -> None:
         """Test that only admins can list users in their tenant."""
         # Admin can list users
-        admin_response = await client.get("/api/v1/auth/users", headers=admin_auth_headers)
+        admin_response = await client.get(
+            "/api/v1/auth/users", headers=admin_auth_headers
+        )
         assert admin_response.status_code == 200
 
         # Member cannot list users
-        member_response = await client.get("/api/v1/auth/users", headers=member_auth_headers)
+        member_response = await client.get(
+            "/api/v1/auth/users", headers=member_auth_headers
+        )
         assert member_response.status_code == 403
 
     async def test_only_admin_can_create_users(
@@ -83,7 +87,9 @@ class TestRoleBasedAccessControl:
         post_id = create_response.json()["id"]
 
         # Member can view the post
-        get_response = await client.get(f"/api/v1/posts/{post_id}", headers=member_auth_headers)
+        get_response = await client.get(
+            f"/api/v1/posts/{post_id}", headers=member_auth_headers
+        )
         assert get_response.status_code == 200
         assert get_response.json()["title"] == "Test Post"
 
@@ -98,7 +104,7 @@ class TestRoleBasedAccessControl:
         member_auth_headers: dict[str, str],
     ) -> None:
         """Test that members can create posts.
-        
+
         Note: If you want to restrict post creation to admins only,
         add the require_admin dependency to the create_post endpoint.
         """
@@ -120,7 +126,7 @@ class TestRoleBasedAccessControl:
         member_auth_headers: dict[str, str],
     ) -> None:
         """Test that members can update posts.
-        
+
         Note: If you want ownership-based permissions (users can only edit
         their own posts), you'll need to add a created_by_user_id field
         and implement ownership checks.
@@ -152,7 +158,7 @@ class TestRoleBasedAccessControl:
         member_auth_headers: dict[str, str],
     ) -> None:
         """Test that members can delete posts.
-        
+
         Note: If you want to restrict deletion to admins or post owners,
         modify the delete_post endpoint to include appropriate role checks.
         """
@@ -168,11 +174,15 @@ class TestRoleBasedAccessControl:
         post_id = create_response.json()["id"]
 
         # Member can delete the post
-        delete_response = await client.delete(f"/api/v1/posts/{post_id}", headers=member_auth_headers)
+        delete_response = await client.delete(
+            f"/api/v1/posts/{post_id}", headers=member_auth_headers
+        )
         assert delete_response.status_code == 204
 
         # Verify it's gone
-        get_response = await client.get(f"/api/v1/posts/{post_id}", headers=admin_auth_headers)
+        get_response = await client.get(
+            f"/api/v1/posts/{post_id}", headers=admin_auth_headers
+        )
         assert get_response.status_code == 404
 
     async def test_admin_and_member_roles_are_enforced(
